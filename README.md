@@ -131,7 +131,7 @@ Copy-Item mask-config.example.json mask-config.local.json
 
 省略時はプロジェクト直下の `mask-config.local.json` を読み込みます。存在しなければ自動検出のみで確認へ進みます。
 `--config` で明示したファイルが存在しない・形式が不正な場合は保存せずエラーにします。
-設定JSONは `.gitignore` で除外します。公開可能な空の `mask-config.example.json` のみ例外です。
+設定JSONは `.gitignore` で除外します。公開用の `mask-config.example.json`（空のマスク設定）と `history.example.json`（架空の職歴例）のみ例外です。
 既にGit管理中のファイルはignoreでは除外されないため、個人情報を既存の管理ファイルへ記入しないでください。
 
 実装は `src/readfiles.py`（抽出・案件データ・構造警告）、`src/formatting.py`（表示形式）、`src/transfer.py`（マスク・排他的保存・CLI）です。
@@ -190,3 +190,37 @@ Java、JavaScript、SQL
 
 ---
 ```
+
+## リクナビ向けに会社単位の職歴を出力
+
+既存の変換済みテキストと職歴JSONを組み合わせ、会社名・経験職種・在籍期間の3行を会社ごとに出力できます。
+Word変換とは別のコマンドです。追加ライブラリ・外部APIは不要です。
+
+1. 案件番号を確認します。
+
+```powershell
+.\.venv\Scripts\python.exe -m src.rikunabi "resume_converted_日時.txt" --list-projects
+```
+
+2. `history.example.json` を `private/history.local.json` などへコピーして編集します。先に `private` フォルダを作成してください。
+   `company` は会社名、`start` / `end` は入退社年月（終了は `現在` も可）、`projects` はその会社に対応する案件番号です。
+   `job_titles` に確認済みの経験職種を指定できます。省略時は原文の案件・業務名を順番どおり使用し、職種を推測しません。
+   `note` は休職などの原文にある注記です。在籍期間は案件期間から計算せず、職歴JSONの入退社年月を採用します。
+   案件番号は入力ファイルごとに確認し、全案件を重複なく対応付けてください。漏れ・重複・範囲外はエラーになります。
+
+3. プレビューを確認し、`yes` で保存します。検出0件でも確認を求めます。
+
+```powershell
+.\.venv\Scripts\python.exe -m src.rikunabi "resume_converted_日時.txt" --history "private/history.local.json"
+```
+
+```text
+・会社名：株式会社サンプル
+・経験職種：開発、テスト
+・在籍期間：2024年1月～現在
+```
+
+出力は入力テキストと同じフォルダの `rikunabi_converted_日時.txt`（UTF-8、日本時間、マイクロ秒付き）です。
+既存ファイルは上書きしません。入力ファイルは変更しません。4000文字を超える場合は切り捨てず、保存を中止します。
+会社名に限らず既存のマスク設定・`--mask-name` を使用でき、マスク後に1行化します。
+検出値は端末上に表示されます。個人の職歴JSONはGit対象外です。公開する `history.example.json` には実在の職歴を書かないでください。

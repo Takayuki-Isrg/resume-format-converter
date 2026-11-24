@@ -92,7 +92,10 @@ def read_projects(path: str | Path) -> Extraction:
     if len(all_tables) > len(tables):
         result.warnings.append(f"本文直下以外の表が{len(all_tables) - len(tables)}件あります。抽出対象外のため原文との照合が必要です。")
     seen = set()
-    body_children = list(root.find("w:body", NS))
+    body = root.find("w:body", NS)
+    if body is None:
+        raise ResumeReadError("Wordファイルに本文がありません。")
+    body_children = list(body)
     previous_table = None
     previous_columns = None
     previous_width = None
@@ -137,7 +140,9 @@ def read_projects(path: str | Path) -> Extraction:
             if merged or len(cells) != width or row.find(".//w:tbl", NS) is not None:
                 raise ResumeReadError(f"{location}: 結合セル・入れ子・列数不一致のため案件境界を判断できません。表を1行1案件に分割してください。")
             def value(key):
-                return texts[columns[key]] if key in columns else ""
+                if columns is None or key not in columns:
+                    return ""
+                return texts[columns[key]]
             name, overview, duties = split_content(value("content"))
             extra_duties = value("duties")
             project = Project(name, value("period"), overview, duties,

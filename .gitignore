@@ -24,3 +24,5 @@ Thumbs.db
 *.json
 !mask-config.example.json
 private/
+
+!history.example.json

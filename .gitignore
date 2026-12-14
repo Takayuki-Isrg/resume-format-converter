@@ -26,3 +26,6 @@ Thumbs.db
 private/
 
 !history.example.json
+
+# Personal work notes
+/docs/worklog.md

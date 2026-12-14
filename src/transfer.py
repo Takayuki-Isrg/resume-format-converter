@@ -82,7 +82,7 @@ def build_output_path(path: Path) -> Path:
 def convert(path: str | Path, names=(), *, config=None, confirm=None):
     """Save only after reviewing the final text and explicitly approving it."""
     path = Path(path)
-    result = read_projects(path)
+    result = read_projects(path) # Wordファイルから案件情報を取得
     output = build_output_path(path)
     if output.exists():
         raise FileExistsError
@@ -92,7 +92,7 @@ def convert(path: str | Path, names=(), *, config=None, confirm=None):
         # Mask the original fields before presentation changes newlines or labels.
         fields = {
             field: mask_text(getattr(project, field), [*result.names, *names], config, detections)
-            for field in ("name", "period", "overview", "duties", "stages", "technologies")
+            for field in ("name", "period", "overview", "duties", "stages", "technologies", "outcomes", "lessons_learned")
         }
         blocks.append(format_project(replace(project, **fields)))
     text = "\n\n".join(blocks) + "\n"

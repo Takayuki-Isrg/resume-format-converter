@@ -50,7 +50,9 @@ def split_continuation(source, separator=False):
     with ZipFile(source) as package:
         root=ET.fromstring(package.read("word/document.xml"))
     body=root.find("w:body",NS)
+    assert body is not None
     first=body.find("w:tbl",NS)
+    assert first is not None
     rows=first.findall("w:tr",NS)
     for row in rows[2:]:
         first.remove(row)
@@ -66,7 +68,7 @@ def split_continuation(source, separator=False):
 def test_adjacent_headerless_tables_and_non_it_jobs(tmp_path):
     source=tmp_path/"resume.docx"
     make_docx(source,[RECORDS[0],
-        ["2025年11月\n～\n2026年1月\n（3ヶ月）","製品改修\n【概要】原文\n【担当業務】探索テスト\n【成果】原文の成果","改修\nテスト","Java\nSQL",""],
+        ["2025年11月\n～\n2026年1月\n（3ヶ月）","製品改修\n【概要】原文\n【担当業務】探索テスト\n【成果】原文の成果\n【得られた知識・学び】原文の学び","改修\nテスト","Java\nSQL",""],
         ["2026年2月～2026年8月（7ヶ月）","総務人事\n【概要】採用運用\n【担当業務】応募者管理","その他","Excel", ""],
         ["2000年3月～2002年6月（28ヶ月）","経理事務\n【概要】事務\n【担当業務】原文","","", ""],
         ["2003年3月～2015年12月（154ヶ月）","農業\n【概要】農作業\n【担当業務】原文","","", ""],
@@ -76,7 +78,9 @@ def test_adjacent_headerless_tables_and_non_it_jobs(tmp_path):
     assert len(result.projects)==5
     assert [p.source for p in result.projects] == ["表1 行2","表2 行1","表3 行1","表4 行1","表5 行1"]
     assert [p.name for p in result.projects][1:]==["製品改修","総務人事","経理事務","農業"]
-    assert "【成果】原文の成果" in result.projects[1].duties
+    assert result.projects[1].duties == "探索テスト"
+    assert result.projects[1].outcomes == "原文の成果"
+    assert result.projects[1].lessons_learned == "原文の学び"
     assert len([w for w in result.warnings if "引き継ぎ" in w])==4
 
 

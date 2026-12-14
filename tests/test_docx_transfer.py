@@ -24,6 +24,7 @@ def make_docx(path, records, merge=False):
                 ET.SubElement(ET.SubElement(p, W + "r"), W + "t").text = line
     if merge:
         cell = table.findall(W + "tr")[1].find(W + "tc")
+        assert cell is not None
         ET.SubElement(ET.SubElement(cell, W + "tcPr"), W + "vMerge")
     with ZipFile(path, "w") as package:
         package.writestr("word/document.xml", ET.tostring(root))
@@ -46,6 +47,7 @@ def test_multiple_projects_preserve_source_and_mask(tmp_path):
     assert extracted.projects[1].duties == "所属ローコード開発／運用。"
     assert extracted.projects[1].stages == "運用保守"
     output, warnings = convert(source, confirm=lambda _: "yes")
+    assert output is not None
     text = output.read_text(encoding="utf-8")
     assert re.fullmatch(r"resume_converted_\d{8}_\d{6}_\d{6}\.txt", output.name)
     assert "山田" not in text and "sample@example.com" not in text and "090-1234-5678" not in text
@@ -57,6 +59,7 @@ def test_multiple_projects_preserve_source_and_mask(tmp_path):
     assert sha256(source.read_bytes()).digest() == before
     second_output, _ = convert(source, confirm=lambda _: "yes")
     assert second_output != output
+    assert second_output is not None
     assert second_output.read_text(encoding="utf-8") == text
     assert output.read_text(encoding="utf-8") == text
 
@@ -128,6 +131,7 @@ def test_zero_detections_still_requires_approval(tmp_path, capsys):
     assert output is None and len(calls) == 1
     assert "検出されたマスク対象はありません" in capsys.readouterr().out
     output, _ = convert(source, confirm=lambda _: "yes")
+    assert output is not None
     assert "株式会社サンプル 顧客株式会社 / 案件ABC" in output.read_text(encoding="utf-8")
 
 
@@ -232,7 +236,10 @@ def test_existing_timestamp_file_never_overwritten(tmp_path, monkeypatch):
     assert destination.read_text(encoding="utf-8") == "既存ファイル"
 
 
-@pytest.mark.parametrize("field", ["name", "period", "overview", "duties", "stages", "technologies"])
+@pytest.mark.parametrize("field", [
+    "name", "period", "overview", "duties", 
+    "stages", "technologies", "outcomes", "lessons_learned"
+])
 @pytest.mark.parametrize("configured", [False, True])
 def test_masking_precedes_formatting_for_every_output_field(tmp_path, monkeypatch, capsys, field, configured):
     from src.readfiles import Project, Extraction
@@ -249,6 +256,7 @@ def test_masking_precedes_formatting_for_every_output_field(tmp_path, monkeypatc
         assert "架空県" not in preview and "1990年" not in preview
         return "yes"
     output, _ = convert(source, config=config, confirm=approve)
+    assert output is not None
     text = output.read_text(encoding="utf-8")
     assert "架空県" not in text and "1990年" not in text
     assert "[住所]" in text

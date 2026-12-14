@@ -19,6 +19,8 @@ class Project:
     period: str = ""
     overview: str = ""
     duties: str = ""
+    lessons_learned : str = ""
+    outcomes: str = ""
     technologies: str = ""
     source: str = ""
     stages: str = ""
@@ -51,16 +53,35 @@ def compact(text):
 
 
 def split_content(text):
-    sections = {"name": [], "overview": [], "duties": []}
+    sections = {
+        "name": [], 
+        "overview": [], 
+        "duties": [],
+        "outcomes": [],
+        "lessons_learned": [],
+        "stages": [],
+        "technologies": []
+        }
     current = "name"
     for line in text.splitlines():
-        match = re.match(r"^\s*[【\[]\s*(概要|担当業務)\s*[】\]]\s*(.*)$", line)
+        match = re.match(r"^\s*[【\[]\s*(概要|担当業務|成果|得られた知識・学び|担当工程|技術要素)\s*[】\]]\s*(.*)$", line)
         if match:
-            current = "overview" if match[1] == "概要" else "duties"
+            if match[1] == "概要":
+                current = "overview" 
+            elif match[1] == "担当業務":
+                current = "duties"
+            elif match[1] == "成果":
+                current = "outcomes"
+            elif match[1] == "得られた知識・学び":
+                current = "lessons_learned"
+            elif match[1] == "担当工程":
+                current = "stages"
+            elif match[1] == "技術要素":
+                current = "technologies"
             sections[current].append(match[2])
         else:
             sections[current].append(line)
-    return ["\n".join(sections[key]).strip() for key in ("name", "overview", "duties")]
+    return ["\n".join(sections[key]).strip() for key in ("name", "overview", "duties", "outcomes", "lessons_learned", "stages", "technologies")]
 
 # Word（.docx）内部のXMLを読み取り、表の列見出しを元に、
 # 各案件の期間、プロジェクト名、担当業務、使用技術などを取得
@@ -143,13 +164,21 @@ def read_projects(path: str | Path) -> Extraction:
                 if columns is None or key not in columns:
                     return ""
                 return texts[columns[key]]
-            name, overview, duties = split_content(value("content"))
+            name, overview, duties, outcomes, lessons_learned, stages, technologies = split_content(value("content"))
             extra_duties = value("duties")
-            project = Project(name, value("period"), overview, duties,
-                              value("technologies"), location, extra_duties)
+            project = Project(
+                name = name, 
+                period = value("period"), 
+                overview = overview, 
+                duties = duties,
+                technologies = value("technologies"), 
+                source = location, 
+                stages = extra_duties,
+                outcomes = outcomes,
+                lessons_learned = lessons_learned)
             if not name:
                 result.warnings.append(f"{location}: 案件名が空欄です。前行の情報は補完しません。")
-            key = (project.name, project.period, project.overview, project.duties, project.technologies, project.stages)
+            key = (project.name, project.period, project.overview, project.duties, project.technologies, project.stages, project.outcomes, project.lessons_learned)
             if key in seen:
                 result.warnings.append(f"{location}: 同一内容の案件があります。削除せず保持しました。")
             seen.add(key)
